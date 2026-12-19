@@ -9,7 +9,9 @@
     "lint": "next lint",
     "db:generate": "drizzle-kit generate",
     "db:push": "drizzle-kit push",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "check:db-pools": "node scripts/ci-guard-db-pools.mjs",
+    "test:db-pools": "node --test scripts/__tests__/ci-guard-db-pools.test.mjs"
   },
   "dependencies": {
     "@ima-jin/db": "^0.8.0",
