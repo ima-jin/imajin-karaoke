@@ -24,3 +24,4 @@ jobs:
         run: |
           npm run check:db-pools
           npm run test:db-pools
+          npm run test:db-initialization
