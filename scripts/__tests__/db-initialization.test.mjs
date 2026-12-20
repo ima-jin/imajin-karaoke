@@ -12,8 +12,9 @@ function loadDatabase(createDb) {
   const exports = {};
   runInNewContext(compiled, {
     exports,
+    process: { env: { DATABASE_URL: 'postgres://localhost/initialization_fixture' } },
     require(name) {
-      if (name === '@ima-jin/db') return { createDb };
+      if (name === '@ima-jin/db/server') return { createDb };
       if (name === './schema') return {};
       throw new Error('Unexpected database initializer dependency');
     },
@@ -36,7 +37,8 @@ test('missing configuration fails on use, without substituting a URL; a later va
   let calls = 0;
   const db = loadDatabase((...args) => {
     calls += 1;
-    assert.equal(args.length, 1);
+    assert.equal(args.length, 2);
+    assert.equal(args[1].allocation, 1);
     if (!ready) throw new Error('Database not configured');
     return { configured: true };
   });
