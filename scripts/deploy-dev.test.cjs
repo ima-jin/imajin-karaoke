@@ -16,6 +16,8 @@ function runBlocks() {
 test('dev workflow pins the event SHA, serializes deploys and uses only the shared safe helper', () => {
   assert.match(workflow, /group: deploy-dev-karaoke\n  cancel-in-progress: false/);
   assert.match(workflow, /DEPLOY_SHA: \$\{\{ github.sha \}\}/);
+  assert.match(workflow, /repository: ima-jin\/imajin-ai\n          ref: main/);
+  assert.match(workflow, /sparse-checkout: scripts\n          persist-credentials: false/);
   assert.equal(runBlocks().length, 2);
   assert.doesNotMatch(workflow, /pnpm install|npm run build|drizzle-kit push|run: pm2/);
 });
@@ -25,15 +27,15 @@ for (const status of [0, 17]) {
     const dir = mkdtempSync(join(tmpdir(), 'standalone-dev-workflow-'));
     try {
       mkdirSync(join(dir, `imajin-${app}`));
-      mkdirSync(join(dir, 'imajin-ai/scripts'), { recursive: true });
+      mkdirSync(join(dir, '.deploy-tools/scripts'), { recursive: true });
       mkdirSync(join(dir, 'bin'));
       const log = join(dir, 'commands');
       writeFileSync(join(dir, 'bin/git'), '#!/bin/bash\nprintf "git %s\\n" "$*" >> "$CALLS"\n', { mode: 0o755 });
-      writeFileSync(join(dir, 'imajin-ai/scripts/deploy-standalone-dev.sh'),
+      writeFileSync(join(dir, '.deploy-tools/scripts/deploy-standalone-dev.sh'),
         '#!/bin/bash\nprintf "helper %s\\n" "$*" >> "$CALLS"\nexit "$HELPER_STATUS"\n');
       const result = spawnSync('bash', ['-e', '-c', runBlocks().join('\n').replaceAll('/home/jin/dev', dir)], {
         env: { ...process.env, PATH: `${dir}/bin:${process.env.PATH}`, CALLS: log,
-          DEPLOY_SHA: 'reviewed-event-sha', HELPER_STATUS: String(status) },
+          DEPLOY_SHA: 'reviewed-event-sha', HELPER_STATUS: String(status), GITHUB_WORKSPACE: dir },
         encoding: 'utf8',
       });
       assert.equal(result.status, status, result.stderr);

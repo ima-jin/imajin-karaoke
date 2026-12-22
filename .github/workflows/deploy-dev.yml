@@ -8,6 +8,9 @@ concurrency:
   group: deploy-dev-karaoke
   cancel-in-progress: false
 
+permissions:
+  contents: read
+
 jobs:
   deploy:
     runs-on: self-hosted
@@ -15,6 +18,15 @@ jobs:
       PATH: /home/jin/.nvm/versions/node/v22.22.0/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
     steps:
+      - name: Checkout reviewed deploy helper
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          repository: ima-jin/imajin-ai
+          ref: main
+          path: .deploy-tools
+          sparse-checkout: scripts
+          persist-credentials: false
+
       - name: Pull latest
         env:
           DEPLOY_SHA: ${{ github.sha }}
@@ -29,5 +41,5 @@ jobs:
       # No monorepo install or destructive schema push belongs in this deploy.
       - name: Install, build and restart safely
         run: |
-          bash /home/jin/dev/imajin-ai/scripts/deploy-standalone-dev.sh \
+          bash "$GITHUB_WORKSPACE/.deploy-tools/scripts/deploy-standalone-dev.sh" \
             /home/jin/dev/imajin-karaoke dev-karaoke
