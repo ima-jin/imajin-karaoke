@@ -15,6 +15,8 @@ jobs:
           node --check scripts/check-prod-process.cjs
       - name: Test production deploy without live services
         run: node --test scripts/deploy-prod.test.cjs
+      - name: Test dev deploy workflow without live services
+        run: node --test scripts/deploy-dev.test.cjs
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24'

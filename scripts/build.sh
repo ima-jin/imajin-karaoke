@@ -26,6 +26,12 @@ if [ "$ENV" = "auto" ]; then
   esac
 fi
 
+# The extracted npm app uses the same safe entry point for CI and manual dev
+# builds. Deploy the reviewed checkout; do not pull or install the monorepo.
+if [[ "$ENV" = "dev" ]]; then
+  exec bash "$HOME/dev/imajin-ai/scripts/deploy-standalone-dev.sh" "$REPO_ROOT" dev-karaoke
+fi
+
 if [ "$ENV" = "prod" ]; then
   PM2_NAME="prod-karaoke"
   LABEL="PROD"
