@@ -48,3 +48,24 @@ for (const status of [0, 17]) {
     }
   });
 }
+
+for (const args of [[], ['--dev']]) {
+  test(`legacy manual dev entry delegates without pull/install/build: ${JSON.stringify(args)}`, () => {
+    const home = mkdtempSync(join(tmpdir(), 'standalone-manual-dev-'));
+    try {
+      const helper = join(home, 'dev/imajin-ai/scripts');
+      mkdirSync(helper, { recursive: true });
+      const calls = join(home, 'calls');
+      writeFileSync(join(helper, 'deploy-standalone-dev.sh'),
+        '#!/bin/bash\nprintf "%s\\n" "$*" > "$CALLS"\nexit 17\n');
+      const result = spawnSync('bash', [join(__dirname, 'build.sh'), ...args], {
+        env: { ...process.env, HOME: home, CALLS: calls }, encoding: 'utf8',
+      });
+      assert.equal(result.status, 17, result.stderr);
+      assert.equal(readFileSync(calls, 'utf8').trim(), `${join(__dirname, '..')} dev-${app}`);
+      assert.equal(result.stdout, '');
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+}
