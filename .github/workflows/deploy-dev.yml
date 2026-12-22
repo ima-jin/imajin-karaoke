@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
 
+concurrency:
+  group: deploy-dev-karaoke
+  cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: self-hosted
@@ -12,25 +16,18 @@ jobs:
 
     steps:
       - name: Pull latest
+        env:
+          DEPLOY_SHA: ${{ github.sha }}
         run: |
           cd /home/jin/dev/imajin-karaoke
           git fetch origin main
-          git reset --hard origin/main
+          git merge-base --is-ancestor "$DEPLOY_SHA" origin/main
+          git reset --hard "$DEPLOY_SHA"
 
-      - name: Install dependencies
+      # Shared helper from imajin-ai PR #3736: validates this npm install root,
+      # installs/builds in staging and restarts only after a complete build.
+      # No monorepo install or destructive schema push belongs in this deploy.
+      - name: Install, build and restart safely
         run: |
-          cd /home/jin/dev/imajin-ai
-          pnpm install --no-frozen-lockfile
-
-      - name: Build
-        run: |
-          cd /home/jin/dev/imajin-karaoke
-          npm run build
-
-      - name: Push schema
-        run: |
-          cd /home/jin/dev/imajin-karaoke
-          DATABASE_URL=$(grep DATABASE_URL .env.local | cut -d'"' -f2) npx drizzle-kit push --force 2>&1 | tail -2
-
-      - name: Restart
-        run: pm2 restart dev-karaoke
+          bash /home/jin/dev/imajin-ai/scripts/deploy-standalone-dev.sh \
+            /home/jin/dev/imajin-karaoke dev-karaoke
